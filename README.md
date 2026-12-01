@@ -15,8 +15,8 @@ A new Next.js App Router / TypeScript frontend and Supabase PostgreSQL + Auth ba
 
 | Rails source | New implementation |
 |---|---|
-| Story, stories controller | stories table, feed, create/edit/delete, link and text stories |
-| Comment, comments controller | comments table, recursive UI, same-story parent FK, depth limit 18 |
+| Story, stories controller | stories table, feed, create/edit/delete, link and text posts |
+| Comment, comments controller | comments table, recursive UI, same-post parent FK, depth limit 18 |
 | Vote | votes table, transactional cast_vote and private voter identities |
 | User, login/signup | Supabase email/password Auth, profiles trigger and username editing |
 | Category, Tag, Tagging | categories, tags, taggings and filtering |
@@ -27,21 +27,21 @@ A new Next.js App Router / TypeScript frontend and Supabase PostgreSQL + Auth ba
 ## Intentional changes and remaining work
 
 - Ordinary positive/negative votes replace TopGroup' upvote/flag scoring. Reports are separate. No self-vote restriction or automatic author vote.
-- Open signup replaces invitation tree. The original 90-day discussion lock and 6-hour editing restrictions are not implemented. Comments inherit story tags and have no title, as in the original.
+- Open signup replaces invitation tree. The original 90-day discussion lock and 6-hour editing restrictions are not implemented. Comments inherit post tags and have no title, as in the original.
 - UUIDs replace short IDs; no original database or user password import. No existing production data was included in the archive.
 - Not ported: moderator dashboard and actions, ban handling, invitation requests, private messages, notifications, RSS, external integrations, 2FA UI, password reset UI, karma, original ranking/search algorithms, user tag preferences, jobs, background tasks, and original automated tests.
-- Client-side feed currently reads up to 200 recent stories and 1,000 comments/profiles, subject to Supabase API row limits. Search and counts are only for loaded rows. Production needs server-side pagination, per-thread retrieval, search indexes, aggregated counts, report queue, rate limits and abuse controls. Story/tag creation is not atomic; if tag insertion fails the story remains and UI displays a warning.
-- Browser client only; no SSR authentication or SEO-friendly individual story routes. Story links use `?story=UUID`. Seed tags are illustrative, editable via Supabase dashboard.
+- Client-side feed currently reads up to 200 recent posts and 1,000 comments/profiles, subject to Supabase API row limits. Search and counts are only for loaded rows. Production needs server-side pagination, per-thread retrieval, search indexes, aggregated counts, report queue, rate limits and abuse controls. Post/tag creation is not atomic; if tag insertion fails the post remains and UI displays a warning.
+- Browser client only; no SSR authentication or SEO-friendly individual post routes. Post links use `?story=UUID`. Seed tags are illustrative, editable via Supabase dashboard.
 - Owner deletion scrubs text and preserves thread structure; moderation and retention requirements need review before production.
 - Build, database migration and browser integration are not verified in this environment: npm dependencies were not cached and no Supabase instance was provided. Treat as development source, not production-ready software.
 
 ## Acceptance checks after setup
 
-- Sign up two accounts; create a story, choose tags, submit root and nested replies.
+- Sign up two accounts; create a post, choose tags, submit root and nested replies.
 - Toggle upvote, switch to downvote, toggle off. Check both accounts' totals and refresh persistence.
-- Verify unauthorized users cannot edit another user's story or comment, submit votes while signed out, or read the reports/votes tables directly.
-- Try a cross-story parent ID and a reply beyond depth 18; database must reject them.
-- Delete a comment with children and verify its text is scrubbed while children remain. Save/unsave a story, filter by tag and search.
+- Verify unauthorized users cannot edit another user's post or comment, submit votes while signed out, or read the reports/votes tables directly.
+- Try a cross-post parent ID and a reply beyond depth 18; database must reject them.
+- Delete a comment with children and verify its text is scrubbed while children remain. Save/unsave a post, filter by tag and search.
 - Review reports via the Supabase admin dashboard. Test RLS using non-admin anon/authenticated sessions rather than SQL Editor (which bypasses RLS).
 
 ## Administration (upgrade)
@@ -72,9 +72,12 @@ Runtime build and database integration require local verification; do not deploy
 
 ## Members-only access
 
-After the core and admin migrations, apply `supabase/migrations/202611260003_members_only.sql` in Supabase SQL Editor. This removes anonymous reads of posts, comments, categories, tags, profiles and vote totals. The application checks authentication before loading or showing community content and redirects guests to `/login`. Login preserves supported story links and the admin destination. Sign-up remains available on the login page; disable new sign-ups in Supabase Auth if membership must be invitation-only. Configure the Auth Site URL and allow your application's `/login` confirmation redirect (including the intended query string) in Supabase URL Configuration. Existing accounts and content are unchanged. Staff role checks remain in place; suspended accounts retain read access, as before.
+After the core and admin migrations, apply `supabase/migrations/202611260003_members_only.sql` in Supabase SQL Editor. This removes anonymous reads of posts, comments, categories, tags, profiles and vote totals. The application checks authentication before loading or showing community content and redirects guests to `/login`. Login preserves supported post links and the admin destination. Sign-up remains available on the login page; disable new sign-ups in Supabase Auth if membership must be invitation-only. Configure the Auth Site URL and allow your application's `/login` confirmation redirect (including the intended query string) in Supabase URL Configuration. Existing accounts and content are unchanged. Staff role checks remain in place; suspended accounts retain read access, as before.
 
-Verify in a private browser window: `/`, `/?story=<existing UUID>` and `/admin` redirect to login without showing content; a signed-in member can read stories and comments; a non-staff member cannot access administration; signing out returns to login. With an anonymous Supabase client, SELECT on stories/comments and the `vote_totals` RPC must fail. Repeat with a signed-in client and verify reads succeed. No full build or live database test is implied by patch validation.
+Verify in a private browser window: `/`, `/?story=<existing UUID>` and `/admin` redirect to login without showing content; a signed-in member can read posts and comments; a non-staff member cannot access administration; signing out returns to login. With an anonymous Supabase client, SELECT on stories/comments and the `vote_totals` RPC must fail. Repeat with a signed-in client and verify reads succeed. No full build or live database test is implied by patch validation.
 
 ### Administrator-approved membership
 Apply `202611260004_approval.sql` after the core, admin and members-only migrations. Existing administrators and moderators remain approved; all ordinary users (including existing accounts) require approval. New accounts default to pending. In Admin → Users, click Approve or Revoke approval. Pending members see only the login/approval screen. Database reads and participation are restricted by approval; suspended approved users retain read access. To bootstrap an administrator from SQL Studio, set both role='admin' and approved=true on the intended profile. Test pending, approved, revoked and anonymous accounts before deployment.
+
+### Unpublished post drafts
+The new-post form saves title, URL, description and selected tags to local browser storage, scoped to the signed-in user. Closing the panel, navigation and refresh preserve the draft. Publishing successfully or choosing Discard draft removes it. Drafts are not synchronized across devices and browser storage is not encrypted; avoid confidential drafts on shared computers. This does not change the existing prompt-based editor for published posts.
