@@ -7,7 +7,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 // Only allow destinations implemented by this application; never redirect off-site.
 function destination(){
  const next=new URLSearchParams(window.location.search).get('next')||'/';
- if(next==='/'||next==='/admin')return next;
+ if(next==='/'||next==='/admin'||next==='/posts/new'||/^\/posts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/edit$/i.test(next))return next;
  if(next.startsWith('/?')){const id=new URLSearchParams(next.slice(2)).get('story');if(id&&/^[0-9a-f-]{36}$/i.test(id))return '/?story='+encodeURIComponent(id)}
  return '/';
 }
