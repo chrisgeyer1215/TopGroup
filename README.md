@@ -69,3 +69,12 @@ Admins can assign roles, suspend/reinstate participation, manage categories and 
 - Confirm existing discussions still load and deleted content is scrubbed.
 
 Runtime build and database integration require local verification; do not deploy before completing these checks.
+
+## Members-only access
+
+After the core and admin migrations, apply `supabase/migrations/202611260003_members_only.sql` in Supabase SQL Editor. This removes anonymous reads of posts, comments, categories, tags, profiles and vote totals. The application checks authentication before loading or showing community content and redirects guests to `/login`. Login preserves supported story links and the admin destination. Sign-up remains available on the login page; disable new sign-ups in Supabase Auth if membership must be invitation-only. Configure the Auth Site URL and allow your application's `/login` confirmation redirect (including the intended query string) in Supabase URL Configuration. Existing accounts and content are unchanged. Staff role checks remain in place; suspended accounts retain read access, as before.
+
+Verify in a private browser window: `/`, `/?story=<existing UUID>` and `/admin` redirect to login without showing content; a signed-in member can read stories and comments; a non-staff member cannot access administration; signing out returns to login. With an anonymous Supabase client, SELECT on stories/comments and the `vote_totals` RPC must fail. Repeat with a signed-in client and verify reads succeed. No full build or live database test is implied by patch validation.
+
+### Administrator-approved membership
+Apply `202611260004_approval.sql` after the core, admin and members-only migrations. Existing administrators and moderators remain approved; all ordinary users (including existing accounts) require approval. New accounts default to pending. In Admin → Users, click Approve or Revoke approval. Pending members see only the login/approval screen. Database reads and participation are restricted by approval; suspended approved users retain read access. To bootstrap an administrator from SQL Studio, set both role='admin' and approved=true on the intended profile. Test pending, approved, revoked and anonymous accounts before deployment.
