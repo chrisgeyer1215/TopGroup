@@ -43,3 +43,29 @@ A new Next.js App Router / TypeScript frontend and Supabase PostgreSQL + Auth ba
 - Try a cross-story parent ID and a reply beyond depth 18; database must reject them.
 - Delete a comment with children and verify its text is scrubbed while children remain. Save/unsave a story, filter by tag and search.
 - Review reports via the Supabase admin dashboard. Test RLS using non-admin anon/authenticated sessions rather than SQL Editor (which bypasses RLS).
+
+## Administration (upgrade)
+
+For an existing installation, run **only** `supabase/migrations/202611260002_admin.sql` in Supabase SQL Editor. For a fresh install, run the core migration first, then the admin migration. Back up the database before upgrading.
+
+1. Register and confirm your own account through the homepage.
+2. In the privileged Supabase SQL Editor, run the following after replacing the example email with your actual registered email:
+
+```sql
+update public.profiles p set role = 'admin'
+from auth.users u where u.id = p.id and lower(u.email) = lower('admin@example.com')
+returning p.id, p.username, p.role;
+```
+
+3. Sign in on the homepage and visit `/admin`. No default password or service-role key is required. Never expose a service-role key in browser environment variables.
+
+Admins can assign roles, suspend/reinstate participation, manage categories and tags, remove posts and comments, review reports, and view audit logs. Moderators can remove content, manage reports and view audit logs. Suspended users may still sign in and read public content but cannot post, comment, edit, vote, save or report. For an actual authentication ban, use Supabase Authentication > Users. Content removal uses the existing irreversible scrub triggers; it cannot be restored from the UI. Foreign keys prevent removing categories/tags in use. Report status changes are separate from content removal. Staff cannot change their own access via the dashboard. Direct SQL bootstrap changes are not recorded in the application audit table. User roles and suspension state are visible in the public profiles table; emails are not exposed by this app. All staff actions are checked in database RPCs, not merely hidden by UI. The Admin link appears for active staff accounts; non-staff cannot access staff operations. No site settings editor or Auth account deletion is included.
+
+### Verify after migration
+- Sign in as a regular user: `/admin` denies access; direct `admin_action` calls fail.
+- Sign in as moderator: content removal/report status succeeds; role changes and taxonomy writes fail.
+- Sign in as admin: assign a role, suspend a test account, manage unused categories/tags, and verify audit entries.
+- As the suspended account, attempt to post, comment, vote, save and report; each write should fail. Reinstate and retry.
+- Confirm existing discussions still load and deleted content is scrubbed.
+
+Runtime build and database integration require local verification; do not deploy before completing these checks.
