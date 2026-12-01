@@ -2,3 +2,9 @@
 
 .login-shell{max-width:460px;margin:8vh auto;padding:24px}.login-shell .panel{padding:28px}.login-shell h1{margin-bottom:0}.login-shell form>button{width:100%}
 .post-editor{max-width:850px}.post-editor h1{margin-top:0}.editor-fields{border:0;padding:0;margin:0;min-width:0}.editor-tags,.editor-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.editor-tags label{margin:4px 0}.editor-preview{min-height:200px;border:1px solid var(--line);border-radius:5px;padding:12px}.post-editor textarea{min-height:260px}.post-editor button[aria-pressed=true]{font-weight:700;color:var(--accent)}
+
+/* Keep discussion links recognizable independently of navigation styling. */
+.content-markdown a{color:var(--accent);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.content-markdown a:hover{text-decoration-thickness:2px}
+.content-markdown{overflow-wrap:anywhere}
+.content-markdown pre{overflow-wrap:normal}
