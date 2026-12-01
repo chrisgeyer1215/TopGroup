@@ -1,4 +1,4 @@
 import './style.css';
 import type { ReactNode } from 'react';
-export const metadata = {title:'Lobsters Next',description:'Community discussion'};
+export const metadata = {title:'TopGroup Next',description:'Community discussion'};
 export default function Layout({children}:{children:ReactNode}) {return <html lang="en"><body>{children}</body></html>}

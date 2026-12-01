@@ -1,6 +1,6 @@
-# Lobsters Next — core-feature port
+# TopGroup Next — core-feature port
 
-A new Next.js App Router / TypeScript frontend and Supabase PostgreSQL + Auth backend inspired by the uploaded Lobsters Rails repository (commit b9c0e340c6818b6f289338ac53a0683a244cb809). This is a partial functional reimplementation, not a drop-in replacement or a complete migration of all Rails behavior. Original BSD license retained.
+A new Next.js App Router / TypeScript frontend and Supabase PostgreSQL + Auth backend inspired by the uploaded TopGroup Rails repository (commit b9c0e340c6818b6f289338ac53a0683a244cb809). This is a partial functional reimplementation, not a drop-in replacement or a complete migration of all Rails behavior. Original BSD license retained.
 
 ## Setup
 
@@ -26,7 +26,7 @@ A new Next.js App Router / TypeScript frontend and Supabase PostgreSQL + Auth ba
 
 ## Intentional changes and remaining work
 
-- Ordinary positive/negative votes replace Lobsters' upvote/flag scoring. Reports are separate. No self-vote restriction or automatic author vote.
+- Ordinary positive/negative votes replace TopGroup' upvote/flag scoring. Reports are separate. No self-vote restriction or automatic author vote.
 - Open signup replaces invitation tree. The original 90-day discussion lock and 6-hour editing restrictions are not implemented. Comments inherit story tags and have no title, as in the original.
 - UUIDs replace short IDs; no original database or user password import. No existing production data was included in the archive.
 - Not ported: moderator dashboard and actions, ban handling, invitation requests, private messages, notifications, RSS, external integrations, 2FA UI, password reset UI, karma, original ranking/search algorithms, user tag preferences, jobs, background tasks, and original automated tests.
