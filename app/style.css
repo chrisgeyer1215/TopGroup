@@ -8,3 +8,8 @@
 .content-markdown a:hover{text-decoration-thickness:2px}
 .content-markdown{overflow-wrap:anywhere}
 .content-markdown pre{overflow-wrap:normal}
+
+/* Flat, colored tags; text remains readable in both themes. */
+.colored-tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:3px 8px;color:var(--fg);background:var(--card)}
+.tag-dot{display:inline-block;width:12px;height:12px;flex:none;border-radius:50%;border:1px solid var(--line)}
+.tag-create{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin-top:12px}.tag-create label{margin:0}.tag-create input[type=color]{width:60px;height:38px;padding:3px}.editor-tags .colored-tag{padding:5px 8px}
