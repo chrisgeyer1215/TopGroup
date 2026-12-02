@@ -23,3 +23,9 @@
 .markdown-table-scroll{overflow-x:auto;max-width:100%;margin:12px 0}.content-markdown table{border-collapse:collapse;width:max-content;min-width:100%}.content-markdown th,.content-markdown td{border:1px solid var(--line);padding:7px 10px;text-align:left}.content-markdown th{background:var(--bg)}
 .content-markdown .post-image{display:block;max-width:100%;height:auto;max-height:800px;object-fit:contain;border-radius:5px;margin:10px 0}.image-placeholder{color:var(--muted);font-size:13px}
 .content-markdown blockquote{border-left:3px solid var(--line);padding-left:12px;margin-left:0;color:var(--muted)}
+
+/* Private member notification inbox. */
+.notification-button{display:inline-flex;align-items:center;gap:5px;position:relative}
+.notification-count{background:#a42b27;color:white;border-radius:999px;padding:1px 6px;min-width:20px;font-size:12px;font-weight:700;text-align:center}
+.notification-dialog{width:min(540px,calc(100% - 24px));max-height:85vh;overflow:auto;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:18px;box-shadow:0 12px 40px #0004}
+.notification-dialog::backdrop{background:#0006}.notification-heading,.notification-controls{display:flex;align-items:center;justify-content:space-between;gap:10px}.notification-controls{border-bottom:1px solid var(--line);padding:8px 0}.notification-controls button{color:var(--accent)}.notification-list{list-style:none;padding:0;margin:0}.notification-list li{border-bottom:1px solid var(--line);padding:12px 8px;display:flex;align-items:center;gap:8px}.notification-list li a{flex:1;min-width:0;overflow-wrap:anywhere}.notification-unread{background:var(--bg);border-left:3px solid var(--accent)}.notification-story,.notification-list time{display:block;color:var(--muted);font-size:13px}.notification-list li button{font-size:12px;white-space:nowrap;color:var(--accent)}
