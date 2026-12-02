@@ -29,3 +29,15 @@
 .notification-count{background:#a42b27;color:white;border-radius:999px;padding:1px 6px;min-width:20px;font-size:12px;font-weight:700;text-align:center}
 .notification-dialog{width:min(540px,calc(100% - 24px));max-height:85vh;overflow:auto;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:18px;box-shadow:0 12px 40px #0004}
 .notification-dialog::backdrop{background:#0006}.notification-heading,.notification-controls{display:flex;align-items:center;justify-content:space-between;gap:10px}.notification-controls{border-bottom:1px solid var(--line);padding:8px 0}.notification-controls button{color:var(--accent)}.notification-list{list-style:none;padding:0;margin:0}.notification-list li{border-bottom:1px solid var(--line);padding:12px 8px;display:flex;align-items:center;gap:8px}.notification-list li a{flex:1;min-width:0;overflow-wrap:anywhere}.notification-unread{background:var(--bg);border-left:3px solid var(--accent)}.notification-story,.notification-list time{display:block;color:var(--muted);font-size:13px}.notification-list li button{font-size:12px;white-space:nowrap;color:var(--accent)}
+
+/* Third-party Markdown editor: compact icons, separate preview tabs. */
+.uiw-editor{border:1px solid var(--line);border-radius:6px;min-width:0;background:var(--card)}
+.uiw-editor .editor-tabs{display:flex;gap:12px;padding:6px 10px;border-bottom:1px solid var(--line)}
+.uiw-editor .w-md-editor{box-shadow:none;border-radius:0;background:var(--card);color:var(--fg);--color-fg-default:var(--fg);--color-canvas-default:var(--card);--color-border-default:var(--line);--color-neutral-muted:var(--bg)}
+.uiw-editor .w-md-editor-toolbar{background:var(--card);border-color:var(--line);padding:8px 6px;color:var(--fg)}
+.uiw-editor .w-md-editor-toolbar li>button{color:var(--fg);height:30px;min-width:28px;padding:4px 6px}
+.uiw-editor .w-md-editor-toolbar li>button:hover{color:var(--accent);background:var(--bg)}
+.uiw-editor .w-md-editor-text textarea{min-height:0;border:0;border-radius:0;background:transparent;resize:none;padding:0;line-height:inherit}
+.uiw-editor .editor-preview{border:0;min-height:400px;margin:0}
+.uiw-editor>.meta,.uiw-editor>p[role]{margin:8px 12px}
+.uiw-editor [hidden]{display:none!important}

@@ -105,3 +105,7 @@ Run `supabase/migrations/202611260009_post_images.sql` once after migration 008.
 
 ### Member notifications
 Apply `supabase/migrations/202611260010_notifications.sql` after the image migration. The main-page Notifications button shows an exact unread count (99+ visually), refreshed every 15 seconds while visible and on focus. New comments notify the post author and direct parent-comment author, excluding self-notifications and deduplicating overlapping recipients. The inbox displays the latest 50 notifications; opening it does not mark items read. Members can mark individual items or all items up to the latest displayed notification as read. Clicking a notification opens its discussion. RLS restricts visibility to approved recipients and hides notifications for removed content; permanent deletion cascades. No historical notifications are generated. Votes remain private. No email or push delivery is included.
+
+### Icon-based Markdown editor
+
+Install the new dependency with `npm install`. Both post forms use `@uiw/react-md-editor` for its compact icon toolbar and Markdown input. The Preview tab continues to use TopGroup’s authenticated image renderer. The table and image buttons retain TopGroup's configurable table insertion and private uploads. No new database migration is required; the existing post-images migration is still required.
