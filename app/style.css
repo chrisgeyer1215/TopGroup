@@ -42,3 +42,6 @@
 .visual-content ul[data-type=taskList]{list-style:none;padding-left:0}.visual-content ul[data-type=taskList] li{display:flex;align-items:baseline;gap:8px}.visual-content ul[data-type=taskList] li>label{margin:0;flex:none}.visual-content ul[data-type=taskList] li>label input{display:inline;width:auto}.visual-content ul[data-type=taskList] li>div{flex:1;min-width:0}
 .visual-image.selected{outline:2px solid var(--accent)}.visual-editor>.meta,.visual-editor>p[role]{margin:8px 12px}.visual-editor [hidden]{display:none!important}
 .announcement-inbox{flex:1;min-width:0;overflow-wrap:anywhere}.announcement-inbox .announcement-message{white-space:pre-wrap;margin:6px 0}.announcement-inbox time{display:block}.announcement-inbox>a{display:inline-block;text-decoration:underline}
+
+.feed-pagination{display:flex;align-items:center;justify-content:center;gap:1rem;margin:1.25rem 0;flex-wrap:wrap}
+.feed-pagination button:disabled{opacity:.5;cursor:not-allowed}

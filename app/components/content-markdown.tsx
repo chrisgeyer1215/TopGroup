@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useState,memo} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import Markdown from 'react-markdown';
 import type {Components} from 'react-markdown';
@@ -15,7 +15,9 @@ export function PrivateImage({db,path,alt}:{db:SupabaseClient|null;path:string;a
  return <img className="post-image" src={source} alt={alt} decoding="async" loading="lazy"/>;
 }
 /** Shared renderer for discussions and preview. Private images use authenticated downloads. */
-export default function ContentMarkdown({children,db=null}:{children:string;db?:SupabaseClient|null}){
+function ContentMarkdown({children,db=null}:{children:string;db?:SupabaseClient|null}){
  const components=useMemo<Components>(()=>({img:({src,alt})=>{const match=typeof src==='string'?PRIVATE_IMAGE.exec(src):null;return match?<PrivateImage key={match[1]} db={db} path={match[1]} alt={alt??''}/>:<span className="image-placeholder">External image not loaded: {alt||'image'}</span>},table:({node,...props})=><div className="markdown-table-scroll"><table {...props}/></div>}),[db]);
  return <div className="content-markdown"><Markdown remarkPlugins={[remarkGfm,remarkBreaks]} components={components}>{children}</Markdown></div>
 }
+
+export default memo(ContentMarkdown);
