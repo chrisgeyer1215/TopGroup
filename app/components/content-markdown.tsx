@@ -6,8 +6,8 @@ import type {Components} from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
 
-const PRIVATE_IMAGE=/^\/topgroup-media\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:png|jpg|webp|gif))$/i;
-function PrivateImage({db,path,alt}:{db:SupabaseClient|null;path:string;alt:string}){
+export const PRIVATE_IMAGE=/^\/topgroup-media\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:png|jpg|webp|gif))$/i;
+export function PrivateImage({db,path,alt}:{db:SupabaseClient|null;path:string;alt:string}){
  const [source,setSource]=useState(''),[failed,setFailed]=useState(false);
  useEffect(()=>{let live=true,url='';setSource('');setFailed(false);if(db){void (async()=>{try{const r=await db.storage.from('post-images').download(path);if(!live)return;if(r.error||!r.data||!['image/png','image/jpeg','image/webp','image/gif'].includes(r.data.type)){setFailed(true);return}url=URL.createObjectURL(r.data);setSource(url)}catch{if(live)setFailed(true)}})()}return()=>{live=false;if(url)URL.revokeObjectURL(url)}},[db,path]);
  if(!db||failed)return <span className="image-placeholder">Image unavailable: {alt||'attachment'}</span>;

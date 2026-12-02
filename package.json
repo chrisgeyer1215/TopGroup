@@ -1,1 +1,36 @@
-{"name":"TopGroup-next","version":"0.1.0","private":true,"scripts":{"dev":"next dev","build":"next build","start":"next start","typecheck":"tsc --noEmit"},"dependencies":{"next":"^15.5.0","react":"^19.1.0","react-dom":"^19.1.0","@supabase/supabase-js":"^2.57.0","react-markdown":"^10.1.0","remark-gfm":"^4.0.1","remark-breaks":"^4.0.0","@uiw/react-md-editor":"4.0.8"},"devDependencies":{"typescript":"^5.9.0","@types/node":"^22.0.0","@types/react":"^19.0.0","@types/react-dom":"^19.0.0"}}
+{
+  "name": "TopGroup-next",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "^15.5.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "@supabase/supabase-js": "^2.57.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "remark-breaks": "^4.0.0",
+    "@tiptap/core": "3.26.1",
+    "@tiptap/react": "3.26.1",
+    "@tiptap/pm": "3.26.1",
+    "@tiptap/starter-kit": "3.26.1",
+    "@tiptap/markdown": "3.26.1",
+    "@tiptap/extension-table": "3.26.1",
+    "@tiptap/extension-task-list": "3.26.1",
+    "@tiptap/extension-task-item": "3.26.1",
+    "@tiptap/extension-image": "3.26.1",
+    "lucide-react": "^0.468.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0"
+  }
+}

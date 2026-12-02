@@ -1,4 +1,3 @@
-import '@uiw/react-md-editor/markdown-editor.css';
 import './style.css';
 import type { ReactNode } from 'react';
 export const metadata = {title:'TopGroup Next',description:'Community discussion'};

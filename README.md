@@ -109,3 +109,6 @@ Apply `supabase/migrations/202611260010_notifications.sql` after the image migra
 ### Icon-based Markdown editor
 
 Install the new dependency with `npm install`. Both post forms use `@uiw/react-md-editor` for its compact icon toolbar and Markdown input. The Preview tab continues to use TopGroup’s authenticated image renderer. The table and image buttons retain TopGroup's configurable table insertion and private uploads. No new database migration is required; the existing post-images migration is still required.
+
+### Visual post editor
+Run `npm install` after this update. Tiptap replaces the raw Markdown textarea and separate Preview tab with a visual editor. The toolbar formats the live document; tables and checklists are editable inline. Existing posts/drafts are parsed as Markdown and saved back as Markdown (the conversion may normalize Markdown syntax). The editor uses the same authenticated image renderer as published posts; external embedded images are not loaded. Uploads, paste/drop, draft storage and membership checks remain unchanged. No database migration is needed. Before production, test existing Markdown round trips, particularly nested lists, tables, links, line breaks, code blocks and private images; Markdown cannot preserve every possible rich-text layout. Check cursor/selection, undo, draft discard and failed uploads in a browser.
