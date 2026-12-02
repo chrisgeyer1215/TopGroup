@@ -93,3 +93,9 @@ Run `npm install` after applying this update to install `remark-gfm` and `remark
 
 ## Flat colored tags
 Apply `supabase/migrations/202611260007_flat_tags.sql` after migration 006. Back up first: this removes the categories table and tag category associations, preserving tag IDs and post taggings. Existing tags receive a neutral gray color. If legacy tag names differ only in case or surrounding whitespace, the migration rolls back; resolve duplicates before retrying. Approved, non-suspended members can create and select shared tags in either post editor with a name and color picker. Tags are created immediately, independent of post publication. Duplicate names reuse the existing tag and its color. Administrators retain rename, recolor and unused-tag deletion permissions. No dependency changes.
+
+### Permanent deletion (administrators only)
+
+Apply `supabase/migrations/202611260008_permanent_deletion.sql` after the previous migrations. In Admin → Users, suspend an account before using **Delete permanently**. In Posts or Comments, remove content first, then use **Delete permanently**. Moderators cannot purge records. The server rechecks the required status and administrator role on every request.
+
+Purging a user deletes the Supabase Auth account and profile, authored posts and all discussions on those posts, authored comments elsewhere, votes, bookmarks and reports. Purging a removed post deletes its entire discussion and related records. Purging a removed comment preserves surviving replies by promoting them to top-level comments. Audit entries are retained, including identifiers; database backups may retain historical data. An existing JWT may remain valid until expiry, but the deleted profile cannot pass membership checks. Deletion is irreversible in the live application. Back up the database first. The deleted email may register again and will require approval as usual.
