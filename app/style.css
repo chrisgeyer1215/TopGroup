@@ -13,3 +13,13 @@
 .colored-tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:3px 8px;color:var(--fg);background:var(--card)}
 .tag-dot{display:inline-block;width:12px;height:12px;flex:none;border-radius:50%;border:1px solid var(--line)}
 .tag-create{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin-top:12px}.tag-create label{margin:0}.tag-create input[type=color]{width:60px;height:38px;padding:3px}.editor-tags .colored-tag{padding:5px 8px}
+
+/* Advanced Markdown editing and responsive published media. */
+.editor-format-toolbar{display:flex;flex-wrap:wrap;gap:4px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:6px 6px 0 0}
+.editor-format-toolbar button,.editor-table-options button{border:1px solid var(--line);background:var(--card);border-radius:4px;padding:5px 8px;font-size:13px}
+.advanced-editor textarea{display:block;border-radius:0 0 6px 6px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;line-height:1.6}
+.editor-table-options{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px;border:1px solid var(--line)}
+.editor-table-options label{margin:0}.editor-table-options select{padding:4px}
+.markdown-table-scroll{overflow-x:auto;max-width:100%;margin:12px 0}.content-markdown table{border-collapse:collapse;width:max-content;min-width:100%}.content-markdown th,.content-markdown td{border:1px solid var(--line);padding:7px 10px;text-align:left}.content-markdown th{background:var(--bg)}
+.content-markdown .post-image{display:block;max-width:100%;height:auto;max-height:800px;object-fit:contain;border-radius:5px;margin:10px 0}.image-placeholder{color:var(--muted);font-size:13px}
+.content-markdown blockquote{border-left:3px solid var(--line);padding-left:12px;margin-left:0;color:var(--muted)}
