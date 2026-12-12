@@ -64,19 +64,31 @@ export async function POST(request: Request) {
   const service = createClient(url, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
-  const { data: profile, error: profileError } = await service
-    .from('profiles')
-    .select('id,username')
-    .eq('id', userId)
-    .maybeSingle();
-  if (profileError) {
-    return NextResponse.json({ error: 'Unable to locate the selected member.' }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
+  // The profiles lookup is deliberately avoided here. Auth user IDs are the
+  // canonical UUIDs used by profiles.id, and the Auth Admin API is the source
+  // of truth for password changes. A PostgREST schema/query issue must not
+  // prevent an administrator from resetting an otherwise valid Auth account.
+  const { data: authUserResult, error: lookupError } = await service.auth.admin.getUserById(userId);
+  if (lookupError) {
+    const authStatus = 'status' in lookupError && typeof lookupError.status === 'number'
+      ? lookupError.status
+      : 502;
+    const status = authStatus >= 400 && authStatus <= 599 ? authStatus : 502;
+    return NextResponse.json(
+      { error: status === 404
+        ? 'The selected member was not found in Supabase Authentication. Refresh the Users list and try again.'
+        : `Supabase could not verify the selected member: ${lookupError.message}` },
+      { status, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
-  if (!profile) {
-    return NextResponse.json({ error: 'The selected member account was not found.' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  if (!authUserResult.user) {
+    return NextResponse.json(
+      { error: 'The selected member was not found in Supabase Authentication. Refresh the Users list and try again.' },
+      { status: 404, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
 
-  const { error: updateError } = await service.auth.admin.updateUserById(userId, { password });
+  const { error: updateError } = await service.auth.admin.updateUserById(authUserResult.user.id, { password });
   if (updateError) {
     return NextResponse.json({ error: updateError.message || 'Supabase could not update this password.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
   }
@@ -86,7 +98,7 @@ export async function POST(request: Request) {
     actor: authData.user.id,
     action: 'password_reset',
     target: userId,
-    details: { username: profile.username ?? null, method: 'administrator_set_password' },
+    details: { method: 'administrator_set_password' },
   });
 
   return NextResponse.json({
