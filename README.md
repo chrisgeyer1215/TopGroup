@@ -120,3 +120,18 @@ Apply `supabase/migrations/202611260011_admin_notifications.sql` after the notif
 Apply `supabase/migrations/202611260012_performance.sql` before deploying this version. It adds a membership-checked `community_page` RPC and targeted indexes. The feed returns 30 posts per page with exact discussion counts, no post bodies or comment bodies until a discussion is opened, and only relevant authors and vote aggregates. Search is debounced by 300 ms and retains case-insensitive substring matching over title, body and URL. Hot and top sorting now cover all matching posts, not just the latest 200; they still calculate scores at query time. Discussion loading starts at 100 comments and expands in increments of 100 (maximum 10,000 displayed); loading more fetches the expanded prefix again to keep the comment tree intact. Offset pagination can shift as concurrent posts or votes arrive. All tags are still fetched for the filter. Polling for membership and notifications pauses in hidden tabs, and closed notification dialogs fetch only the unread count. Markdown rendering is memoized. Existing access rules are preserved; the feed RPC explicitly verifies approval before reading private records and only returns the caller's own vote value and saved state.
 
 Verify with two approved users and one pending user: compare feed counts with discussion counts, test all feed modes and tag/search combinations, navigate past the first page, open an older post directly, expand a long thread, vote/comment/save/report, check notification badge and inbox, revoke approval and verify the RPC denies access. Test both `npm run typecheck` and `npm run build`. Compare browser network payloads and query plans with representative data before claiming production speedups.
+
+
+## Admin dashboard and homepage navigation update
+
+This update adds a staff-only user directory that includes authentication email addresses, consolidates per-user and tag actions into dropdown menus, and moves homepage navigation/account links into one menu while keeping the notification bell icon separate.
+
+Moderators receive the same administrative capabilities as administrators. Their stored role remains `moderator`; the existing self-role-change safeguard remains in place.
+
+Before deploying, apply the migration:
+
+```text
+supabase/migrations/202612120001_staff_permissions_and_directory.sql
+```
+
+The migration grants staff-only access to the paginated `staff_user_directory` RPC and updates the administrative RPC authorization checks. Email addresses are read from `auth.users` only inside this security-definer function and are returned only to active, approved administrators or moderators.

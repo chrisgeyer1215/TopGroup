@@ -54,8 +54,8 @@ export async function POST(request: Request) {
   if (roleError) {
     return NextResponse.json({ error: 'Unable to verify administrator permissions.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
   }
-  if (role !== 'admin') {
-    return NextResponse.json({ error: 'Only an active administrator can reset member passwords.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  if (role !== 'admin' && role !== 'moderator') {
+    return NextResponse.json({ error: 'Active administrator or moderator access is required to reset member passwords.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
   }
   if (authData.user.id === userId) {
     return NextResponse.json({ error: 'Use your own account security settings to change your password.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
