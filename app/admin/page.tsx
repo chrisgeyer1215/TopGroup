@@ -44,7 +44,7 @@ function PasswordResetDialog({username,onClose,onSubmit}:{username:string;onClos
  useEffect(()=>{const el=dialog.current;if(el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[]);
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(inFlight.current)return;
-  if(password.length<12||password.length>128){setError('Use a password between 12 and 128 characters.');return}
+  if(password.length<6||password.length>128){setError('Use a password between 6 and 128 characters.');return}
   if(password!==confirmation){setError('The passwords do not match.');return}
   inFlight.current=true;setSaving(true);setError('');
   try{const failure=await onSubmit(password);if(failure)setError(failure);else onClose()}
@@ -55,11 +55,11 @@ function PasswordResetDialog({username,onClose,onSubmit}:{username:string;onClos
   <form onSubmit={submit}>
    <div className="password-reset-heading"><h2 id="password-reset-title">Reset member password</h2><button type="button" aria-label="Close password reset dialog" disabled={saving} onClick={onClose}>×</button></div>
    <p>Set a new password for <strong>{username}</strong>. The member must use this password the next time they sign in with email and password.</p>
-   <label>New password<input type="password" name="new-password" autoComplete="new-password" minLength={12} maxLength={128} required value={password} disabled={saving} onChange={e=>setPassword(e.target.value)}/></label>
-   <label>Confirm new password<input type="password" name="confirm-password" autoComplete="new-password" minLength={12} maxLength={128} required value={confirmation} disabled={saving} onChange={e=>setConfirmation(e.target.value)}/></label>
-   <small>Use 12–128 characters. The password is sent only to the server and is never written to the audit log.</small>
+   <label>New password<input type="password" name="new-password" autoComplete="new-password" minLength={6} maxLength={128} required value={password} disabled={saving} onChange={e=>setPassword(e.target.value)}/></label>
+   <label>Confirm new password<input type="password" name="confirm-password" autoComplete="new-password" minLength={6} maxLength={128} required value={confirmation} disabled={saving} onChange={e=>setConfirmation(e.target.value)}/></label>
+   <small>Simple passwords are allowed. Use 6–128 characters. Supabase Auth password rules may still require a stronger password. The password is sent only to the server and is never written to the audit log.</small>
    {error&&<p role="alert" className="error">{error}</p>}
-   <div className="password-reset-actions"><button type="button" disabled={saving} onClick={onClose}>Cancel</button><button type="submit" className="primary" disabled={saving||password.length<12||password!==confirmation}>{saving?'Updating…':'Set new password'}</button></div>
+   <div className="password-reset-actions"><button type="button" disabled={saving} onClick={onClose}>Cancel</button><button type="submit" className="primary" disabled={saving||password.length<6||password!==confirmation}>{saving?'Updating…':'Set new password'}</button></div>
   </form>
  </dialog>
 }

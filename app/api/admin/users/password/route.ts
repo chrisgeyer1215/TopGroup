@@ -27,8 +27,8 @@ export async function POST(request: Request) {
   if (typeof userId !== 'string' || !UUID_RE.test(userId)) {
     return NextResponse.json({ error: 'A valid member ID is required.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
   }
-  if (typeof password !== 'string' || password.length < 12 || password.length > 128 || password.includes('\0')) {
-    return NextResponse.json({ error: 'Use a password between 12 and 128 characters.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+  if (typeof password !== 'string' || password.length < 6 || password.length > 128 || password.includes('\0')) {
+    return NextResponse.json({ error: 'Use a password between 6 and 128 characters.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
