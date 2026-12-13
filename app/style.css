@@ -55,3 +55,37 @@
 .site-menu-panel a,.site-menu-panel button{display:flex;align-items:center;width:100%;padding:9px 11px;border-radius:5px;text-align:left;text-decoration:none}
 .site-menu-panel a:hover,.site-menu-panel button:hover,.site-menu-panel button.chosen{background:var(--bg);color:var(--accent)}
 .site-menu-divider{height:1px;background:var(--line);margin:6px 4px}
+
+/* Community layout and pinned-post rail. */
+.community-layout{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:28px;align-items:start}
+.community-main{min-width:0}.pinned-sidebar{position:sticky;top:18px;min-width:0;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:14px}
+.pinned-sidebar h3{font-size:15px;margin:0 0 10px}.pinned-sidebar ul{list-style:none;margin:0;padding:0}.pinned-sidebar li{padding:10px 0;border-top:1px solid var(--line)}.pinned-sidebar li:first-child{border-top:0}.pinned-sidebar li a{display:block;font-weight:650;line-height:1.35;overflow-wrap:anywhere}.pinned-sidebar li small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.deleted-author{color:var(--muted);font-style:italic}
+
+/* More legible, touch-friendly voting controls and voter disclosure tooltip. */
+.votes{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;min-width:38px;color:var(--muted);font-size:13px;z-index:1}
+.vote-button{display:grid;place-items:center;width:34px;height:30px;padding:4px;border-radius:7px;color:var(--muted);transition:background .14s ease,color .14s ease,transform .14s ease}
+.vote-button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.vote-button:hover{background:var(--bg);color:var(--fg)}.vote-button:active{transform:scale(.92)}.vote-button.vote-up.active{color:#d97706;background:color-mix(in srgb,#d97706 12%,transparent)}.vote-button.vote-down.active{color:#6476b9;background:color-mix(in srgb,#6476b9 12%,transparent)}
+.vote-score{position:relative;min-width:28px;text-align:center;font-weight:750;font-variant-numeric:tabular-nums;color:var(--fg);padding:2px 0;outline:none}
+.vote-voters-tooltip{display:none;position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);z-index:80;width:220px;max-height:260px;overflow:auto;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);box-shadow:0 10px 28px #0003;text-align:left;font-size:12px;font-weight:400}
+.vote-voters-tooltip:before{content:"";position:absolute;right:100%;top:18px;border:6px solid transparent;border-right-color:var(--line)}
+.vote-voters-tooltip>strong{display:block;margin-bottom:8px;font-size:13px}.vote-voters-tooltip>div{display:grid;gap:3px;margin-top:8px}.vote-voters-tooltip>div>b{font-size:11px;color:var(--muted)}.vote-voters-tooltip>div span{overflow-wrap:anywhere}
+.vote-score:hover .vote-voters-tooltip,.vote-score:focus .vote-voters-tooltip{display:block}
+
+/* Inline comment editing with formatting and preview. */
+.comment-edit-panel{margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--card)}
+.comment-editor-heading,.comment-editor-footer,.comment-editor-footer>div{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.comment-editor-heading{margin-bottom:8px}.comment-editor-tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:8px}.comment-editor-tabs button{padding:6px 10px;border-bottom:2px solid transparent}.comment-editor-tabs button.selected{color:var(--accent);border-color:var(--accent);font-weight:650}
+.comment-editor-toolbar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px}.comment-editor-toolbar button{min-width:30px;min-height:29px;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:3px 8px}.comment-edit-panel textarea{display:block;width:100%;min-height:125px;resize:vertical;line-height:1.55}.comment-editor-preview{min-height:125px;padding:10px;border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere}.comment-editor-footer{margin-top:10px}.comment-editor-footer small{color:var(--muted);font-size:11px}.comment-editor-footer>div{justify-content:flex-end}.comment-editor-footer>div button:not(.primary){border:1px solid var(--line);border-radius:5px;padding:7px 12px}
+
+/* Private support request form. */
+.support-dialog{width:min(560px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);padding:22px;box-shadow:0 18px 60px #0004}
+.support-dialog::backdrop{background:#0006}.support-dialog-heading,.support-dialog-actions{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.support-dialog-heading h2{margin:0;font-size:21px}.support-dialog-heading p{margin:5px 0 0;color:var(--muted);font-size:13px}.support-dialog-heading>button{font-size:24px;line-height:1}.support-dialog label{display:block;margin:14px 0}.support-dialog label input,.support-dialog label textarea{display:block;width:100%;margin-top:5px}.support-dialog textarea{resize:vertical;min-height:150px}.support-form-footer small{color:var(--muted);font-size:11px}.support-dialog-actions{justify-content:flex-end;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.support-dialog-actions button:not(.primary){border:1px solid var(--line);border-radius:5px;padding:8px 14px}.support-success{margin-top:20px;padding:15px;border:1px solid color-mix(in srgb,#16a34a 35%,var(--line));border-radius:8px;background:color-mix(in srgb,#16a34a 7%,var(--card))}.support-success p{color:var(--muted)}
+
+/* Per-notification removal without affecting other inbox items. */
+.notification-item-actions{display:flex;align-items:center;gap:8px;flex:none}.notification-list li .notification-delete{color:var(--muted)}.notification-list li .notification-delete:hover{color:var(--accent)}
+
+@media(max-width:820px){.community-layout{grid-template-columns:minmax(0,1fr) 210px;gap:16px}}
+@media(max-width:640px){.community-layout{grid-template-columns:1fr}.pinned-sidebar{position:static;order:-1}.vote-voters-tooltip{left:calc(100% + 8px);width:min(220px,65vw)}}
+
+.pinned-label{display:inline-flex;align-items:center;margin-left:8px;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--accent) 10%,var(--card));color:var(--accent);font-size:10px;font-weight:700;vertical-align:middle}
+.notification-load-older{display:flex;justify-content:center;padding:14px 0}.notification-load-older button{border:1px solid var(--line);border-radius:6px;padding:7px 12px;color:var(--accent)}
