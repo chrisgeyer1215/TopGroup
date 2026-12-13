@@ -89,3 +89,41 @@
 
 .pinned-label{display:inline-flex;align-items:center;margin-left:8px;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--accent) 10%,var(--card));color:var(--accent);font-size:10px;font-weight:700;vertical-align:middle}
 .notification-load-older{display:flex;justify-content:center;padding:14px 0}.notification-load-older button{border:1px solid var(--line);border-radius:6px;padding:7px 12px;color:var(--accent)}
+
+/* Post tag picker: the complete taxonomy is available in a compact checkbox menu. */
+.post-tag-fieldset{border:0;padding:0;margin:14px 0;min-width:0}
+.tag-picker{position:relative;max-width:420px}
+.tag-picker>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;border:1px solid var(--line);border-radius:7px;background:var(--card);padding:9px 12px;font-weight:600}
+.tag-picker>summary::-webkit-details-marker{display:none}
+.tag-picker>summary:after{content:'⌄';color:var(--muted)}
+.tag-picker-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:5px;max-height:240px;overflow:auto;margin-top:5px;padding:9px;border:1px solid var(--line);border-radius:7px;background:var(--card);box-shadow:0 8px 22px #0001}
+.tag-picker-option{display:flex;align-items:center;gap:8px;margin:0!important;padding:6px 7px;border-radius:5px;cursor:pointer}
+.tag-picker-option:hover{background:var(--bg)}
+.tag-picker-option input{width:auto!important;margin:0}
+.selected-post-tags{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0}
+.selected-post-tags .colored-tag button{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:2px;border-radius:50%;font-size:16px;line-height:1}
+.selected-post-tags .colored-tag button:hover{background:var(--bg)}
+/* Reuse the visual post editor for comment editing. */
+.comment-edit-form{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.comment-edit-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.comment-edit-footer>div{display:flex;align-items:center;gap:8px}
+.comment-edit-footer button{border:1px solid var(--line);border-radius:5px;padding:7px 11px}
+.comment-edit-footer button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.post-pin-action{display:inline-grid;place-items:center;vertical-align:middle;margin-left:8px;width:28px;height:28px;border-radius:6px;color:var(--muted)}
+.post-pin-action svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.post-pin-action:hover{background:var(--bg);color:var(--accent)}
+.post-pin-action:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:560px){.comment-edit-footer{align-items:flex-start;flex-direction:column}.tag-picker-options{grid-template-columns:1fr 1fr}}
+
+/* Notification multi-select and compact icon-only deletion controls. */
+.notification-bulk-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.notification-bulk-controls label{display:flex;align-items:center;gap:7px;margin:0;cursor:pointer}
+.notification-bulk-controls input,.notification-select input{width:15px;height:15px;margin:0;accent-color:var(--accent)}
+.notification-bulk-controls>span{margin-right:auto}
+.notification-delete-selected{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:6px 9px;color:var(--accent)}
+.notification-delete-selected:disabled{opacity:.45;cursor:not-allowed}
+.notification-select{display:flex;align-items:center;margin:0!important;flex:none}
+.notification-list li.notification-selected{outline:1px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:-1px}
+.notification-list li .notification-delete{display:inline-grid;place-items:center;width:30px;height:30px;border:1px solid transparent;border-radius:6px;padding:5px;color:var(--muted)}
+.notification-list li .notification-delete:hover{border-color:var(--line);background:var(--bg);color:var(--accent)}
+.notification-list li .notification-delete svg{width:16px;height:16px}
