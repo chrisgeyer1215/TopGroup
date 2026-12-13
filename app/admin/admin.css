@@ -41,3 +41,12 @@
 .admin-icon-action:hover{color:var(--accent);border-color:var(--accent)}
 .admin-icon-action.danger:hover{color:#dc2626;border-color:#dc2626}
 .admin-icon-action:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* Compact icon actions remain aligned and expose their meaning through title/aria-label. */
+.admin-icon-action{display:inline-grid!important;place-items:center;width:34px;height:34px;min-width:34px;padding:0!important;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;vertical-align:middle}
+.admin-icon-action:hover:not(:disabled){color:var(--accent);border-color:var(--accent);background:var(--bg)}
+.admin-icon-action:disabled{opacity:.45;cursor:not-allowed}
+.user-actions-menu>summary{width:36px;height:34px;min-width:36px;justify-content:center;padding:0}
+.user-actions-menu{min-width:36px}
+.user-actions-list{max-height:min(70vh,460px);overflow:auto}

@@ -92,11 +92,11 @@
 
 /* Post tag picker: the complete taxonomy is available in a compact checkbox menu. */
 .post-tag-fieldset{border:0;padding:0;margin:14px 0;min-width:0}
-.tag-picker{position:relative;max-width:420px}
+.tag-picker{position:relative;display:inline-block;width:min(420px,100%);max-width:420px}
 .tag-picker>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;border:1px solid var(--line);border-radius:7px;background:var(--card);padding:9px 12px;font-weight:600}
 .tag-picker>summary::-webkit-details-marker{display:none}
 .tag-picker>summary:after{content:'⌄';color:var(--muted)}
-.tag-picker-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:5px;max-height:240px;overflow:auto;margin-top:5px;padding:9px;border:1px solid var(--line);border-radius:7px;background:var(--card);box-shadow:0 8px 22px #0001}
+.tag-picker-options{position:absolute;top:calc(100% + 5px);left:0;z-index:90;display:grid;width:min(420px,calc(100vw - 48px));grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:5px;max-height:240px;overflow:auto;margin:0;padding:9px;border:1px solid var(--line);border-radius:7px;background:var(--card);box-shadow:0 8px 22px #0002}
 .tag-picker-option{display:flex;align-items:center;gap:8px;margin:0!important;padding:6px 7px;border-radius:5px;cursor:pointer}
 .tag-picker-option:hover{background:var(--bg)}
 .tag-picker-option input{width:auto!important;margin:0}
@@ -127,3 +127,22 @@
 .notification-list li .notification-delete{display:inline-grid;place-items:center;width:30px;height:30px;border:1px solid transparent;border-radius:6px;padding:5px;color:var(--muted)}
 .notification-list li .notification-delete:hover{border-color:var(--line);background:var(--bg);color:var(--accent)}
 .notification-list li .notification-delete svg{width:16px;height:16px}
+
+
+/* Notification controls use compact icon actions; pagination never expands the inbox. */
+.notification-icon-button{display:inline-grid;place-items:center;width:34px;height:34px;min-width:34px;padding:0;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--muted);cursor:pointer}
+.notification-icon-button:hover:not(:disabled){color:var(--accent);border-color:var(--accent);background:var(--bg)}
+.notification-icon-button:disabled{opacity:.45;cursor:not-allowed}
+.notification-controls button{display:inline-flex;align-items:center;gap:7px}
+.notification-pagination{display:flex;align-items:center;justify-content:center;gap:14px;padding-top:12px;margin-top:8px;border-top:1px solid var(--line)}
+.notification-pagination span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+
+/* Consistent compact icon actions for post and comment toolbars. */
+.content-icon-actions{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:5px}
+.content-icon-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:28px;min-height:28px;padding:4px 6px!important;border:1px solid transparent;border-radius:6px;color:var(--muted);vertical-align:middle;transition:background .14s ease,color .14s ease,border-color .14s ease}
+.content-icon-button:hover:not(:disabled){color:var(--accent);background:var(--bg);border-color:var(--line)}
+.content-icon-button[aria-pressed=true]{color:var(--accent);background:var(--bg)}
+.content-icon-button.danger:hover:not(:disabled){color:#b42318}
+.content-icon-button svg{width:15px;height:15px;flex:none}
+.content-icon-button span{font-size:11px;font-variant-numeric:tabular-nums}

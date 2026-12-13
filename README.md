@@ -22,7 +22,7 @@ A new Next.js App Router / TypeScript frontend and Supabase PostgreSQL + Auth ba
 | Category, Tag, Tagging | categories, tags, taggings and filtering |
 | SavedStory | saved_stories and saved feed |
 | Moderation/flags | separate reports table and report submission only |
-| Home, Search | client-side new/top/hot/search views; approximate ranking |
+| Home, Search | PostgreSQL-backed paginated feed, tag filtering and database-side search/ranking |
 
 ## Intentional changes and remaining work
 
@@ -30,7 +30,7 @@ A new Next.js App Router / TypeScript frontend and Supabase PostgreSQL + Auth ba
 - Open signup replaces invitation tree. The original 90-day discussion lock and 6-hour editing restrictions are not implemented. Comments inherit post tags and have no title, as in the original.
 - UUIDs replace short IDs; no original database or user password import. No existing production data was included in the archive.
 - Not ported: moderator dashboard and actions, ban handling, invitation requests, private messages, notifications, RSS, external integrations, 2FA UI, password reset UI, karma, original ranking/search algorithms, user tag preferences, jobs, background tasks, and original automated tests.
-- Client-side feed currently reads up to 200 recent posts and 1,000 comments/profiles, subject to Supabase API row limits. Search and counts are only for loaded rows. Production needs server-side pagination, per-thread retrieval, search indexes, aggregated counts, report queue, rate limits and abuse controls. Post/tag creation is not atomic; if tag insertion fails the post remains and UI displays a warning.
+- The community feed is served through the `community_page` RPC with 30 posts per page and scoped thread retrieval. Threaded discussions use progressive loading to preserve parent/reply relationships. Search currently uses substring matching and may need a trigram/full-text index for very large communities. Post/tag creation is atomic through the `save_post` RPC.
 - Browser client only; no SSR authentication or SEO-friendly individual post routes. Post links use `?story=UUID`. Seed tags are illustrative, editable via Supabase dashboard.
 - Owner deletion scrubs text and preserves thread structure; moderation and retention requirements need review before production.
 - Build, database migration and browser integration are not verified in this environment: npm dependencies were not cached and no Supabase instance was provided. Treat as development source, not production-ready software.
@@ -141,3 +141,14 @@ The migration grants staff-only access to the paginated `staff_user_directory` R
 Apply `supabase/migrations/202612130001_community_enhancements.sql` after migration `202612120001_staff_permissions_and_directory.sql`. Back up the database first. Permanent user deletion now removes the auth/profile account while preserving authored posts and comments; their `user_id` becomes NULL and the UI labels the author “deleted user”. Votes, bookmarks and reports submitted by the deleted user are removed. Reports submitted by other members about retained posts/comments remain. Explicit permanent post/comment purge remains available for content staff first removed.
 
 Staff can pin/unpin live posts from Admin → Posts; the five most recently pinned posts appear in the homepage right rail. Approved members can hover/focus a post's vote score to see the upvoter and downvoter names; the raw votes table remains inaccessible. Comment editing now uses an inline Write/Preview editor with Markdown toolbar actions, character count, Ctrl+Enter save and Escape cancel. Members can send private support requests from the account menu; staff can review the queue and update its status. Members can delete individual inbox notifications, load older notifications in batches, and remove items without withdrawing an announcement for other recipients. Test all of these flows with separate approved member and staff accounts after applying the migration.
+
+
+## Performance and interface refinements
+
+For the latest TopGroup update, apply `supabase/migrations/202612130003_backend_performance.sql` after `202612130002_notification_bulk_delete.sql`. It adds targeted indexes for member activity and staff lists, a single-call `staff_dashboard_counts()` RPC, a bulk-read notification RPC, and a set-based `community_page()` implementation that aggregates vote totals and comment counts for the requested page rather than issuing correlated per-post lookups.
+
+The staff dashboard now retrieves its five summary counts in one backend request and requests only the columns needed for each table. Notifications use 50-item pagination; periodic refresh checks only the unread count every 30 seconds, while the list is fetched when the dialog opens, the page changes, or the member performs an action. Admin notification recipient search is also paginated. Feed mutations update the local view after the specific write instead of reloading the entire feed where the changed data is already known.
+
+Authentication and membership rechecks run less frequently (60 seconds) and when the browser regains focus or visibility. Supabase RLS and protected RPC checks remain the security boundary; client-side checks are not a substitute for database authorization. Dropdown panels (account menu, staff actions and tag picker) are overlays and should not change row height or surrounding layout. List pages use 50-item or 30-item pagination controls. Nested comment threads retain progressive loading so parent/reply relationships are not split across unrelated pages.
+
+The UI uses compact icon-first action buttons with accessible labels and tooltips where practical. Verify keyboard focus, screen-reader labels, small-screen layout and dropdown stacking in a real browser. The migration and frontend changes have not been tested against a live Supabase project in this environment.
