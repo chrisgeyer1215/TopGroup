@@ -6,8 +6,9 @@ import ContentMarkdown from './components/content-markdown';
 import CommentEditor from './components/comment-editor';
 import Notifications from './components/notifications';
 import SupportRequest from './components/support-request';
+import ConfirmDialog,{type ConfirmDialogRequest} from './components/confirm-dialog';
 import {connect} from '../lib/supabase';
-import {Bookmark,Flag,MessageCircle,Pencil,Pin,Plus,Reply,Trash2} from 'lucide-react';
+import {Bookmark,ChevronLeft,ChevronRight,Flag,MessageCircle,Pencil,Pin,Plus,Reply,Trash2} from 'lucide-react';
 
 type Story={id:string;user_id:string|null;title:string;url:string|null;description:string;created_at:string;deleted:boolean;pinned?:boolean;pinned_at?:string|null};
 type Comment={id:string;story_id:string;user_id:string|null;parent_comment_id:string|null;body:string;created_at:string;deleted:boolean};
@@ -16,16 +17,58 @@ type Total={story_id:string;comment_id:string|null;score:number;my_vote:number};
 type Profile={id:string;username:string};
 type Voter={username:string;vote_value:number};
 
+const POSTS_PER_PAGE=20;
+const MAX_FEED_PAGE=500001;
+type PageToken=number|'ellipsis';
+function getPageTokens(currentPage:number,totalPages:number):PageToken[]{
+ if(totalPages<1)return [];
+ if(totalPages<=7)return Array.from({length:totalPages},(_,i)=>i+1);
+ const current=Math.min(Math.max(1,currentPage),totalPages);
+ const pages=new Set<number>([1,totalPages]);
+ for(let n=current-2;n<=current+2;n++)if(n>1&&n<totalPages)pages.add(n);
+ // Keep seven numbered buttons at the edges as well. Near the beginning,
+ // fill forward; near the end, preserve page 2 after page 1 and fill backward.
+ if(current<=totalPages/2){
+  let candidate=Math.max(...[...pages].filter(n=>n<totalPages))+1;
+  while(pages.size<7&&candidate<totalPages)pages.add(candidate++);
+ }else{
+  if(pages.size<7)pages.add(2);
+  let candidate=Math.min(...[...pages].filter(n=>n>2))-1;
+  while(pages.size<7&&candidate>1)pages.add(candidate--);
+ }
+ const ordered=[...pages].sort((a,b)=>a-b);
+ const tokens:PageToken[]=[];
+ ordered.forEach((n,i)=>{
+  if(i>0&&n-ordered[i-1]>1)tokens.push('ellipsis');
+  tokens.push(n);
+ });
+ return tokens;
+}
+
 export default function Home(){
  const [db,setDb]=useState<SupabaseClient|null>(null),[session,setSession]=useState<Session|null>(null),[stories,setStories]=useState<Story[]>([]),[comments,setComments]=useState<Comment[]>([]),[profiles,setProfiles]=useState<Profile[]>([]),[tags,setTags]=useState<Tag[]>([]),[taggings,setTaggings]=useState<{story_id:string;tag_id:number}[]>([]),[totals,setTotals]=useState<Total[]>([]),[saved,setSaved]=useState<string[]>([]),[pinnedStories,setPinnedStories]=useState<Story[]>([]);
  const [selected,setSelected]=useState(''),[mode,setMode]=useState('new'),[query,setQuery]=useState(''),[filter,setFilter]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[reply,setReply]=useState<string|null>(null),[busy,setBusy]=useState(false);
  const uid=session?.user.id;
- const [page,setPage]=useState(0),[search,setSearch]=useState(''),[commentLimit,setCommentLimit]=useState(100),[counts,setCounts]=useState<Record<string,number>>({}),[hasMore,setHasMore]=useState(false),[hasMoreComments,setHasMoreComments]=useState(false);
- const [editingComment,setEditingComment]=useState<string|null>(null),[supportOpen,setSupportOpen]=useState(false);
+ const [page,setPage]=useState(1),[search,setSearch]=useState(''),[totalCount,setTotalCount]=useState(0),[commentLimit,setCommentLimit]=useState(100),[counts,setCounts]=useState<Record<string,number>>({}),[hasMoreComments,setHasMoreComments]=useState(false);
+ const [editingComment,setEditingComment]=useState<string|null>(null),[supportOpen,setSupportOpen]=useState(false),[confirmRequest,setConfirmRequest]=useState<ConfirmDialogRequest|null>(null);
  const [voterLists,setVoterLists]=useState<Record<string,Voter[]>>({}),[voterLoading,setVoterLoading]=useState<Record<string,boolean>>({}),[votePending,setVotePending]=useState<Record<string,boolean>>({});
  const requestId=useRef(0);
  const [loadedStory,setLoadedStory]=useState<string|null>(null);
- useEffect(()=>{const timer=setTimeout(()=>{setSearch(query);setPage(0)},300);return()=>clearTimeout(timer)},[query]);
+ function feedHref(next:{story?:string;tag?:string;page?:number;mode?:string;q?:string}={}){
+  const params=new URLSearchParams();
+  params.set('page',String(Math.min(MAX_FEED_PAGE,Math.max(1,Math.floor(next.page??page)))));
+  const nextMode=next.mode??mode,nextTag=next.tag??filter,nextStory=next.story??selected,nextQuery=next.q??search;
+  if(nextMode!=='new')params.set('mode',nextMode);
+  if(nextTag)params.set('tag',nextTag);
+  if(nextStory)params.set('story',nextStory);
+  if(nextQuery)params.set('q',nextQuery);
+  return `/?${params.toString()}`;
+ }
+ const writeFeedUrl=useCallback((next:{story?:string;tag?:string;page?:number;mode?:string;q?:string}={},replace=false)=>{
+  const href=feedHref(next);
+  if(replace)history.replaceState({},'',href);else history.pushState({},'',href);
+ },[page,mode,filter,selected,search]);
+ useEffect(()=>{const timer=setTimeout(()=>{if(query!==search){setSearch(query);setPage(1);setTotalCount(0);setSelected('');setReply(null);setEditingComment(null);writeFeedUrl({story:'',page:1,q:query},true)}},300);return()=>clearTimeout(timer)},[query,search,filter,mode,selected,page,writeFeedUrl]);
  const [authReady,setAuthReady]=useState(false);
  const [loadedFor,setLoadedFor]=useState('');
  const [staffId,setStaffId]=useState('');
@@ -35,21 +78,40 @@ export default function Home(){
   if(!db||!uid||!authReady)return;
   const n=++requestId.current;
   try{
-   const r=await db.rpc('community_page',{p_mode:mode,p_query:search,p_tag:filter?Number(filter):null,p_offset:page*30,p_story:selected||null,p_comment_limit:commentLimit});
+   const r=await db.rpc('community_page',{p_mode:mode,p_query:search,p_tag:filter?Number(filter):null,p_offset:(page-1)*POSTS_PER_PAGE,p_story:selected||null,p_comment_limit:commentLimit});
    if(n!==requestId.current)return;
    if(r.error){if(r.error.code==='42501'){setLoadedFor('');setSession(null);window.location.replace('/login?next='+encodeURIComponent(location.pathname+location.search));return}throw new Error(r.error.message)}
    const d=r.data;
-   setStories(d.stories);setComments(d.comments);setProfiles(d.profiles);setTags(d.tags);setTaggings(d.taggings);setTotals(d.totals);setSaved(d.saved);setCounts(d.counts);setPinnedStories(d.pinned_stories??[]);setHasMore(d.has_more);setHasMoreComments(d.has_more_comments);setLoadedStory(selected);setLoadedFor(uid);
+   const nextTotalCount=Number(d.total_count??0);
+   const nextTotalPages=Math.min(MAX_FEED_PAGE,Math.max(1,Math.ceil(nextTotalCount/POSTS_PER_PAGE)));
+   if(!selected&&page>nextTotalPages){setPage(nextTotalPages);writeFeedUrl({page:nextTotalPages},true);return}
+   setStories(d.stories);setComments(d.comments);setProfiles(d.profiles);setTags(d.tags);setTaggings(d.taggings);setTotals(d.totals);setSaved(d.saved);setCounts(d.counts);setPinnedStories(d.pinned_stories??[]);setTotalCount(nextTotalCount);setHasMoreComments(d.has_more_comments);setLoadedStory(selected);setLoadedFor(uid);
   }catch(e){if(n===requestId.current)setError(e instanceof Error?e.message:String(e))}
   finally{if(n===requestId.current)setLoading(false)}
- },[db,uid,authReady,mode,search,filter,page,selected,commentLimit]);
+ },[db,uid,authReady,mode,search,filter,page,selected,commentLimit,writeFeedUrl]);
  const latestReload=useRef(reload);
  useEffect(()=>{latestReload.current=reload;setLoading(true);void reload();return()=>{requestId.current++}},[reload]);
  useEffect(()=>{if(!db||!uid||!authReady)return;let live=true;const verify=async()=>{const r=await db.rpc('is_approved_member');if(live&&(r.error||r.data!==true)){setLoadedFor('');setSession(null);window.location.replace('/login?next='+encodeURIComponent(location.pathname+location.search))}};const tick=()=>{if(document.visibilityState==='visible')void verify()};const timer=setInterval(tick,60000);document.addEventListener('visibilitychange',tick);window.addEventListener('focus',tick);return()=>{live=false;clearInterval(timer);document.removeEventListener('visibilitychange',tick);window.removeEventListener('focus',tick)}},[db,uid,authReady]);
- useEffect(()=>{const sync=()=>{const params=new URLSearchParams(location.search);setSelected(params.get('story')??'');setFilter(params.get('tag')??'');setPage(0);setCommentLimit(100);setReply(null);setEditingComment(null)};sync();window.addEventListener('popstate',sync);return()=>window.removeEventListener('popstate',sync)},[]);
- function route(story:string,tag=filter){const params=new URLSearchParams();if(tag)params.set('tag',tag);if(story)params.set('story',story);const queryString=params.toString();history.pushState({},'',queryString?`/?${queryString}`:'/');setSelected(story);setFilter(tag);setReply(null);setEditingComment(null);setCommentLimit(100)}
- function open(id:string){if(id===selected)return;route(id,filter)}
- function selectTag(id:string){setPage(0);route('',id)}
+ useEffect(()=>{const sync=()=>{
+  const params=new URLSearchParams(location.search);
+  const rawPage=Number(params.get('page')??'1');
+  const nextPage=Number.isSafeInteger(rawPage)&&rawPage>0?Math.min(rawPage,MAX_FEED_PAGE):1;
+  const requestedMode=params.get('mode')??'new';
+  const nextMode=['hot','new','top','saved'].includes(requestedMode)?requestedMode:'new';
+  const nextTag=params.get('tag')??'',nextStory=params.get('story')??'',nextQuery=params.get('q')??'';
+  setSelected(nextStory);setFilter(nextTag);setPage(nextPage);setMode(nextMode);setSearch(nextQuery);setQuery(nextQuery);setTotalCount(0);
+  setCommentLimit(100);setReply(null);setEditingComment(null);
+  const canonical=new URLSearchParams();canonical.set('page',String(nextPage));
+  if(nextMode!=='new')canonical.set('mode',nextMode);if(nextTag)canonical.set('tag',nextTag);if(nextStory)canonical.set('story',nextStory);if(nextQuery)canonical.set('q',nextQuery);
+  const href=`/?${canonical.toString()}`;
+  if(location.pathname!=='/'||location.search!==`?${canonical.toString()}`)history.replaceState({},'',href);
+ };sync();window.addEventListener('popstate',sync);return()=>window.removeEventListener('popstate',sync)},[]);
+ function route(story:string,tag=filter,nextPage=page){writeFeedUrl({story,tag,page:nextPage});setSelected(story);setFilter(tag);setPage(nextPage);setReply(null);setEditingComment(null);setCommentLimit(100)}
+ function open(id:string){if(id===selected)return;route(id,filter,page)}
+ function selectTag(id:string){setTotalCount(0);route('',id,1)}
+ function changePage(nextPage:number){const next=Math.min(MAX_FEED_PAGE,Math.max(1,nextPage),Math.max(1,Math.ceil(totalCount/POSTS_PER_PAGE)));if(next===page)return;setPage(next);writeFeedUrl({page:next})}
+ function changeMode(nextMode:string){if(nextMode==='saved'&&!requireUser())return;setMode(nextMode);setSelected('');setTotalCount(0);setPage(1);setReply(null);setEditingComment(null);writeFeedUrl({story:'',mode:nextMode,page:1})}
+ function goHome(){setMode('new');setSearch('');setQuery('');setFilter('');setSelected('');setTotalCount(0);setPage(1);setReply(null);setEditingComment(null);writeFeedUrl({story:'',tag:'',mode:'new',q:'',page:1})}
  const names=useMemo(()=>new Map(profiles.map(p=>[p.id,p.username])),[profiles]);
  const scores=useMemo(()=>new Map(totals.map(t=>[`${t.story_id}:${t.comment_id??''}`,t])),[totals]);
  const tagMap=useMemo(()=>{const byId=new Map(tags.map(t=>[t.id,t])),out=new Map<string,Tag[]>();for(const g of taggings){const t=byId.get(g.tag_id);if(t){const list=out.get(g.story_id)??[];list.push(t);out.set(g.story_id,list)}}return out},[tags,taggings]);
@@ -111,19 +173,45 @@ export default function Home(){
  function togglePin(story:Story){
   if(!db||!uid||staffId!==uid||busy)return;
   const pinned=!story.pinned,now=new Date().toISOString();setBusy(true);setError('');
-  void (async()=>{try{const r=await db.rpc('admin_action',{p_action:'story_pin',p_target:story.id,p_data:{pinned}});if(r.error)throw r.error;const updated={...story,pinned,pinned_at:pinned?now:null};setStories(old=>old.map(item=>item.id===story.id?updated:item));setPinnedStories(old=>pinned?[updated,...old.filter(item=>item.id!==story.id)].slice(0,5):old.filter(item=>item.id!==story.id))}catch(e){setError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}})();
+  void (async()=>{try{const r=await db.rpc('admin_action',{p_action:'story_pin',p_target:story.id,p_data:{pinned}});if(r.error)throw r.error;const updated={...story,pinned,pinned_at:pinned?now:null};setStories(old=>old.map(item=>item.id===story.id?updated:item));setPinnedStories(old=>pinned?[updated,...old.filter(item=>item.id!==story.id)]:old.filter(item=>item.id!==story.id))}catch(e){setError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}})();
  }
  function remove(table:'stories'|'comments',id:string){
-  if(!db||busy||!confirm('Remove this content?'))return;
+  if(!db||busy)return;
+  const kind=table==='stories'?'post':'comment';
+  setConfirmRequest({
+   title:`Delete ${kind}?`,
+   message:`This removes your ${kind} from the community. Its content will be hidden and marked as deleted. This action may not be reversible from your account.`,
+   confirmLabel:`Delete ${kind}`,
+   onConfirm:()=>executeRemove(table,id),
+  });
+ }
+ async function executeRemove(table:'stories'|'comments',id:string){
+  if(!db||busy)return;
   setBusy(true);setError('');
-  void (async()=>{try{const r=await db.from(table).update({deleted:true}).eq('id',id);if(r.error)throw r.error;if(table==='stories'){setStories(old=>old.map(item=>item.id===id?{...item,deleted:true,title:'[deleted]',description:'',url:null,pinned:false,pinned_at:null}:item));setPinnedStories(old=>old.filter(item=>item.id!==id))}else setComments(old=>old.map(item=>item.id===id?{...item,deleted:true,body:'[deleted]'}:item));setNotice('Content removed.')}catch(e){setError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}})();
+  try{
+   const r=await db.from(table).update({deleted:true}).eq('id',id);
+   if(r.error)throw r.error;
+   if(table==='stories'){
+    setStories(old=>old.map(item=>item.id===id?{...item,deleted:true,title:'[deleted]',description:'',url:null,pinned:false,pinned_at:null}:item));
+    setPinnedStories(old=>old.filter(item=>item.id!==id));
+   }else setComments(old=>old.map(item=>item.id===id?{...item,deleted:true,body:'[deleted]'}:item));
+   setNotice('Content removed.');
+  }catch(e){setError(e instanceof Error?e.message:String(e))}
+  finally{setBusy(false)}
  }
  function editor(s:string,p:string|null){return <form className="comment-form" onSubmit={e=>addComment(e,s,p)}><textarea name="body" required maxLength={65535} placeholder="Write a thoughtful reply (Markdown supported)"/><button disabled={busy}>Post comment</button>{p&&<button type="button" onClick={()=>setReply(null)}>Cancel</button>}</form>}
  function branch(s:string,parent:string|null,depth=0):React.ReactNode{return (children.get(`${s}:${parent??''}`)??[]).map(c=><article className="comment" key={c.id}><div className="comment-row">{!c.deleted&&voting(s,c.id)}<div className="content"><div className="meta">{author(c.user_id)} · {new Date(c.created_at).toLocaleString()}</div>{editingComment===c.id?<CommentEditor key={c.id} db={db} uid={uid??''} initialValue={c.body} busy={busy} onCancel={()=>setEditingComment(null)} onSave={body=>saveEditedComment(c.id,body)}/>:<ContentMarkdown db={db}>{c.deleted?'[deleted]':c.body}</ContentMarkdown>}{!c.deleted&&<div className="actions"><div className="content-icon-actions">{depth<18&&<button className="content-icon-button" aria-label="Reply" title="Reply" onClick={()=>requireUser()&&setReply(c.id)}><Reply size={15}/></button>}<button className="content-icon-button" aria-label="Report comment" title="Report" onClick={()=>report(s,c.id)}><Flag size={15}/></button>{uid===c.user_id&&<><button className="content-icon-button" aria-label="Edit comment" title="Edit" onClick={()=>setEditingComment(c.id)}><Pencil size={15}/></button><button className="content-icon-button danger" aria-label="Delete comment" title="Delete" onClick={()=>remove('comments',c.id)}><Trash2 size={15}/></button></>}</div></div>}{reply===c.id&&editor(s,c.id)}</div></div>{branch(s,c.id,depth+1)}</article>)}
  const visible=stories.filter(s=>!s.deleted);
+ const totalPages=Math.min(MAX_FEED_PAGE,Math.max(1,Math.ceil(totalCount/POSTS_PER_PAGE)));
+ const pageTokens=getPageTokens(page,totalPages);
  const current=loadedStory===selected?stories.find(s=>s.id===selected):undefined;
  function storyRow(s:Story){return <div className="story" key={s.id}>{!s.deleted&&voting(s.id,null,true)}<div className="content"><h2>{s.url&&!s.deleted?<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a>:<button className="title-link" onClick={()=>open(s.id)}>{s.title}</button>}{s.pinned&&<span className="pinned-label">Pinned</span>}{staffId===uid&&<button type="button" className="post-pin-action" title={s.pinned?'Unpin post':'Pin post'} aria-label={s.pinned?'Unpin post':'Pin post'} disabled={busy} onClick={()=>togglePin(s)}><Pin size={16}/></button>}</h2><div className="tags">{storyTags(s.id).map(t=><button className="colored-tag" style={{borderColor:t.color}} key={t.id} onClick={()=>selectTag(String(t.id))}><span className="tag-dot" style={{backgroundColor:t.color}}/>{t.name}</button>)}</div><div className="meta">by {author(s.user_id)} · {new Date(s.created_at).toLocaleDateString()} · <button className="content-icon-button" aria-label={`${counts[s.id]??0} comments`} title="Open discussion" onClick={()=>open(s.id)}><MessageCircle size={15}/><span>{counts[s.id]??0}</span></button> · <button className="content-icon-button" aria-label={saved.includes(s.id)?'Unsave post':'Save post'} title={saved.includes(s.id)?'Unsave':'Save'} aria-pressed={saved.includes(s.id)} onClick={()=>save(s.id)}><Bookmark size={15}/></button> · <button className="content-icon-button" aria-label="Report post" title="Report" onClick={()=>report(s.id,null)}><Flag size={15}/></button>{uid===s.user_id&&!s.deleted&&<> · <button className="content-icon-button" aria-label="Edit post" title="Edit" onClick={()=>window.location.assign(`/posts/${s.id}/edit`)}><Pencil size={15}/></button> · <button className="content-icon-button danger" aria-label="Delete post" title="Delete" onClick={()=>remove('stories',s.id)}><Trash2 size={15}/></button></>}</div></div></div>}
  if(!authReady||!uid)return <main><p role="status">Checking membership…</p>{error&&<p role="alert" className="error">{error}</p>}</main>;
  if(loadedFor!==uid)return <main><p role="status">Loading discussions…</p>{error&&<><p role="alert" className="error">{error}</p><button onClick={()=>void reload()}>Retry</button></>}</main>;
- return <main><header><button className="brand" onClick={()=>{setPage(0);route('','')}}><span>◈</span> TopGroup</button><nav>{['hot','new','top','saved'].map(m=><button key={m} className={mode===m?'chosen':''} onClick={()=>{if(m==='saved'&&!requireUser())return;setMode(m);setPage(0);open('')}}>{m}</button>)}</nav><div className="account">{uid&&db&&<Notifications key={uid} db={db} uid={uid}/>}<details className="site-menu"><summary aria-label="Open account menu" title="Account menu"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div className="site-menu-panel">{uid&&<><a href="/profile">My profile · {name(uid)}</a><button type="button" onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');setSupportOpen(true)}}>Contact support</button>{staffId===uid&&<a href="/admin">Administration</a>}<button type="button" onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');if(db)void (async()=>{const r=await db.auth.signOut();if(r.error)setError(r.error.message);else{setSession(null);window.location.replace('/login')}})()}}>Log out</button></>}</div></details></div></header><section className="toolbar"><input aria-label="Search posts" placeholder="Search posts…" maxLength={200} value={query} onChange={e=>{setQuery(e.target.value);open('')}}/><select aria-label="Filter tags" value={filter} onChange={e=>selectTag(e.target.value)}><option value="">All tags</option>{[...tags].sort((a,b)=>a.name.localeCompare(b.name)).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select><button className="primary" onClick={()=>requireUser()&&window.location.assign('/posts/new')}><Plus size={16}/> New post</button></section>{error&&<p role="alert" className="error">{error}</p>}{notice&&<p role="status">{notice}</p>}<div className="community-layout"><div className="community-main">{selected?current?<section><button onClick={()=>open('')}>← All posts</button>{storyRow(current)}{!current.deleted&&<div className="description"><ContentMarkdown db={db}>{current.description}</ContentMarkdown></div>}<h3>Discussion</h3>{!current.deleted&&(uid?editor(current.id,null):<a href="/login">Log in to comment</a>)}{branch(current.id,null)}{hasMoreComments&&<button disabled={loading||commentLimit>=10000} onClick={()=>setCommentLimit(n=>Math.min(n+100,10000))}>{commentLimit>=10000?'Discussion display limit reached':'Load more comments'}</button>}</section>:<p>{loading?'Loading discussion…':'Post not found.'}</p>:<section>{loading||loadedStory!==''?<p role="status">Loading posts…</p>:<>{visible.map(storyRow)}{!visible.length&&<p>No posts found.</p>}</>}<div className="feed-pagination"><button disabled={loading||page===0} onClick={()=>setPage(n=>n-1)}>Previous</button><span>Page {page+1}</span><button disabled={loading||!hasMore} onClick={()=>setPage(n=>n+1)}>Next</button></div></section>}</div><aside className="pinned-sidebar"><h3><span aria-hidden="true">📌</span> Pinned posts</h3>{pinnedStories.length?<ul>{pinnedStories.map(post=><li key={post.id}><a href={`/?story=${encodeURIComponent(post.id)}`} onClick={e=>{e.preventDefault();open(post.id)}}>{post.title}</a><small>by {name(post.user_id)}</small></li>)}</ul>:<p className="meta">No pinned posts yet.</p>}</aside></div><footer>Community discussions · Based on the TopGroup project</footer>{db&&<SupportRequest db={db} open={supportOpen} onClose={()=>setSupportOpen(false)}/>}</main>
+ return <main><header><button className="brand" onClick={goHome}><span>◈</span> TopGroup</button><nav>{['hot','new','top','saved'].map(m=><button key={m} className={mode===m?'chosen':''} onClick={()=>changeMode(m)}>{m}</button>)}</nav><div className="account">{uid&&db&&<Notifications key={uid} db={db} uid={uid}/>}<details className="site-menu"><summary aria-label="Open account menu" title="Account menu"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div className="site-menu-panel">{uid&&<><a href="/profile">My profile · {name(uid)}</a><button type="button" onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');setSupportOpen(true)}}>Contact support</button>{staffId===uid&&<a href="/admin">Administration</a>}<button type="button" onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');if(db)void (async()=>{const r=await db.auth.signOut();if(r.error)setError(r.error.message);else{setSession(null);window.location.replace('/login')}})()}}>Log out</button></>}</div></details></div></header><section className="toolbar"><input aria-label="Search posts" placeholder="Search posts…" maxLength={200} value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Filter tags" value={filter} onChange={e=>selectTag(e.target.value)}><option value="">All tags</option>{[...tags].sort((a,b)=>a.name.localeCompare(b.name)).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select><button className="primary" onClick={()=>requireUser()&&window.location.assign('/posts/new')}><Plus size={16}/> New post</button></section>{error&&<p role="alert" className="error">{error}</p>}{notice&&<p role="status">{notice}</p>}<div className="community-layout"><div className="community-main">{selected?current?<section><button onClick={()=>open('')}>← All posts</button>{storyRow(current)}{!current.deleted&&<div className="description"><ContentMarkdown db={db}>{current.description}</ContentMarkdown></div>}<h3>Discussion</h3>{!current.deleted&&(uid?editor(current.id,null):<a href="/login">Log in to comment</a>)}{branch(current.id,null)}{hasMoreComments&&<button disabled={loading||commentLimit>=10000} onClick={()=>setCommentLimit(n=>Math.min(n+100,10000))}>{commentLimit>=10000?'Discussion display limit reached':'Load more comments'}</button>}</section>:<p>{loading?'Loading discussion…':'Post not found.'}</p>:<section>{loading||loadedStory!==''?<p role="status">Loading posts…</p>:<>{visible.map(storyRow)}{!visible.length&&<p>No posts found.</p>}</>}{totalCount>0&&<nav className="feed-pagination" aria-label="Post list pages">
+ <button className="feed-page-arrow" type="button" aria-label="Previous page" title="Previous page" disabled={loading||page<=1} onClick={()=>changePage(page-1)}><ChevronLeft size={17}/></button>
+ {pageTokens.map((token,index)=>token==='ellipsis'?<span className="feed-page-ellipsis" key={`ellipsis-${index}`} aria-hidden="true">…</span>:<button key={token} type="button" className={`feed-page-number${token===page?' is-current':''}`} aria-label={`Page ${token}`} aria-current={token===page?'page':undefined} disabled={loading||token===page} onClick={()=>changePage(token)}>{token}</button>)}
+ <button className="feed-page-arrow" type="button" aria-label="Next page" title="Next page" disabled={loading||page>=totalPages} onClick={()=>changePage(page+1)}><ChevronRight size={17}/></button>
+ <span className="feed-page-status">Page {page} of {totalPages}</span>
+ </nav>}</section>}</div><aside className="pinned-sidebar"><h3><span aria-hidden="true">📌</span> Pinned posts</h3>{pinnedStories.length?<ul>{pinnedStories.map(post=><li key={post.id}><a href={feedHref({story:post.id})} onClick={e=>{e.preventDefault();open(post.id)}}>{post.title}</a><small>by {name(post.user_id)}</small></li>)}</ul>:<p className="meta">No pinned posts yet.</p>}</aside></div><footer>Community discussions · Based on the TopGroup project</footer>{db&&<SupportRequest db={db} open={supportOpen} onClose={()=>setSupportOpen(false)}/>}<ConfirmDialog request={confirmRequest} busy={busy} onCancel={()=>setConfirmRequest(null)} onConfirm={()=>{const action=confirmRequest?.onConfirm;setConfirmRequest(null);if(action)void action()}}/></main>
 }

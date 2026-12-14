@@ -152,3 +152,14 @@ The staff dashboard now retrieves its five summary counts in one backend request
 Authentication and membership rechecks run less frequently (60 seconds) and when the browser regains focus or visibility. Supabase RLS and protected RPC checks remain the security boundary; client-side checks are not a substitute for database authorization. Dropdown panels (account menu, staff actions and tag picker) are overlays and should not change row height or surrounding layout. List pages use 50-item or 30-item pagination controls. Nested comment threads retain progressive loading so parent/reply relationships are not split across unrelated pages.
 
 The UI uses compact icon-first action buttons with accessible labels and tooltips where practical. Verify keyboard focus, screen-reader labels, small-screen layout and dropdown stacking in a real browser. The migration and frontend changes have not been tested against a live Supabase project in this environment.
+
+
+## Pinned posts sidebar
+
+The homepage pinned-post rail displays every active pinned post, ordered by most recently pinned first. The sidebar has a fixed height; only its list scrolls vertically, so a growing number of pinned posts does not increase the sidebar height or push the main feed down. On narrow screens the pinned section remains fixed-height and independently scrollable above the feed. A partial index supports the pinned-post ordering query.
+
+## URL-driven post pagination
+
+The homepage feed uses 20 posts per Supabase request. The current one-based page is always reflected in the URL as `?page=N`; tag (`tag`), sorting mode (`mode`), search (`q`), and opened post (`story`) parameters are preserved when navigating. Browser Back/Forward and direct links restore the corresponding page and filters. Changing the tag or sorting mode resets the feed to page 1; search changes are debounced and also reset to page 1.
+
+The `community_page` RPC returns 20 posts plus one lookahead row and a `total_count` in the same request. This supports numbered pagination without a separate count request. The pager displays up to seven numbered buttons: first, last, current, and the two nearest pages on either side. At the edges, remaining slots are filled toward the beginning or end; near the last page it keeps page 2 visible after page 1 (for example, page 49 of 50 shows `1 2 … 46 47 48 49 50`). Ellipses represent skipped ranges and are not counted as numbered buttons. When fewer than seven pages exist, every page is shown.

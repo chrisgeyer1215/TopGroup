@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {Check,CheckCheck,ChevronLeft,ChevronRight,RefreshCw,Trash2,X} from 'lucide-react';
+import ConfirmDialog,{type ConfirmDialogRequest} from './confirm-dialog';
 
 type Notification={
  id:number;
@@ -33,6 +34,7 @@ export default function Notifications({db,uid}:{db:SupabaseClient;uid:string}){
  const [hasMore,setHasMore]=useState(false);
  const [page,setPage]=useState(0);
  const [selectedIds,setSelectedIds]=useState<number[]>([]);
+ const [confirmRequest,setConfirmRequest]=useState<ConfirmDialogRequest|null>(null);
  const dialog=useRef<HTMLDialogElement>(null);
  const revision=useRef(0);
  const alive=useRef(false);
@@ -121,14 +123,23 @@ export default function Notifications({db,uid}:{db:SupabaseClient;uid:string}){
   finally{setBusy(false)}
  }
 
- async function removeNotifications(ids:number[],confirmText:string){
+ function removeNotifications(ids:number[],confirmText:string){
   const unique=[...new Set(ids)];
-  if(busy||!unique.length||!confirm(confirmText))return;
+  if(busy||!unique.length)return;
+  setConfirmRequest({
+   title:unique.length===1?'Delete notification?':`Delete ${unique.length} notifications?`,
+   message:confirmText+' This only deletes the selected item(s) from your inbox; it does not withdraw copies from other members.',
+   confirmLabel:unique.length===1?'Delete notification':`Delete ${unique.length} notifications`,
+   onConfirm:()=>executeRemoveNotifications(unique),
+  });
+ }
+ async function executeRemoveNotifications(ids:number[]){
+  if(busy||!ids.length)return;
   setBusy(true);setError('');
   try{
-   const r=await db.rpc('delete_notifications',{p_ids:unique});
+   const r=await db.rpc('delete_notifications',{p_ids:ids});
    if(r.error)throw new Error(r.error.message);
-   const remaining=items.length-unique.filter(id=>items.some(item=>item.id===id)).length;
+   const remaining=items.length-ids.filter(id=>items.some(item=>item.id===id)).length;
    setSelectedIds([]);
    if(remaining===0&&page>0){setPage(current=>current-1);await refresh(false)}
    else await refresh(true);
@@ -190,5 +201,6 @@ export default function Notifications({db,uid}:{db:SupabaseClient;uid:string}){
     <button className="notification-icon-button" aria-label="Next notification page" title="Next page" disabled={busy||loading||!hasMore} onClick={()=>setPage(p=>p+1)}><ChevronRight size={18}/></button>
    </div>
   </dialog>
+  <ConfirmDialog request={confirmRequest} busy={busy} onCancel={()=>setConfirmRequest(null)} onConfirm={()=>{const action=confirmRequest?.onConfirm;setConfirmRequest(null);if(action)void action()}}/>
  </>;
 }

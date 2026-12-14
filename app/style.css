@@ -58,8 +58,17 @@
 
 /* Community layout and pinned-post rail. */
 .community-layout{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:28px;align-items:start}
-.community-main{min-width:0}.pinned-sidebar{position:sticky;top:18px;min-width:0;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:14px}
-.pinned-sidebar h3{font-size:15px;margin:0 0 10px}.pinned-sidebar ul{list-style:none;margin:0;padding:0}.pinned-sidebar li{padding:10px 0;border-top:1px solid var(--line)}.pinned-sidebar li:first-child{border-top:0}.pinned-sidebar li a{display:block;font-weight:650;line-height:1.35;overflow-wrap:anywhere}.pinned-sidebar li small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.deleted-author{color:var(--muted);font-style:italic}
+.community-main{min-width:0}
+.pinned-sidebar{position:sticky;top:18px;min-width:0;height:min(65vh,680px);min-height:220px;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:14px}
+.pinned-sidebar h3{flex:none;font-size:15px;margin:0 0 10px}
+.pinned-sidebar ul{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;list-style:none;margin:0;padding:0}
+.pinned-sidebar li{padding:10px 0;border-top:1px solid var(--line)}
+.pinned-sidebar li:first-child{border-top:0}
+.pinned-sidebar li a{display:block;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.pinned-sidebar li small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.pinned-sidebar ul::-webkit-scrollbar{width:7px}
+.pinned-sidebar ul::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+.deleted-author{color:var(--muted);font-style:italic}
 
 /* More legible, touch-friendly voting controls and voter disclosure tooltip. */
 .votes{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;min-width:38px;color:var(--muted);font-size:13px;z-index:1}
@@ -85,7 +94,7 @@
 .notification-item-actions{display:flex;align-items:center;gap:8px;flex:none}.notification-list li .notification-delete{color:var(--muted)}.notification-list li .notification-delete:hover{color:var(--accent)}
 
 @media(max-width:820px){.community-layout{grid-template-columns:minmax(0,1fr) 210px;gap:16px}}
-@media(max-width:640px){.community-layout{grid-template-columns:1fr}.pinned-sidebar{position:static;order:-1}.vote-voters-tooltip{left:calc(100% + 8px);width:min(220px,65vw)}}
+@media(max-width:640px){.community-layout{grid-template-columns:1fr}.pinned-sidebar{position:static;order:-1;width:100%;height:260px;min-height:260px;max-height:260px}.vote-voters-tooltip{left:calc(100% + 8px);width:min(220px,65vw)}}
 
 .pinned-label{display:inline-flex;align-items:center;margin-left:8px;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--accent) 10%,var(--card));color:var(--accent);font-size:10px;font-weight:700;vertical-align:middle}
 .notification-load-older{display:flex;justify-content:center;padding:14px 0}.notification-load-older button{border:1px solid var(--line);border-radius:6px;padding:7px 12px;color:var(--accent)}
@@ -146,3 +155,28 @@
 .content-icon-button.danger:hover:not(:disabled){color:#b42318}
 .content-icon-button svg{width:15px;height:15px;flex:none}
 .content-icon-button span{font-size:11px;font-variant-numeric:tabular-nums}
+
+/* URL-driven post pagination: numbered controls stay compact and do not reflow the feed. */
+.feed-pagination{display:flex;align-items:center;justify-content:center;gap:6px;margin:1.25rem 0;padding:10px 0;flex-wrap:wrap}
+.feed-page-number,.feed-page-arrow{display:inline-grid;place-items:center;width:36px;height:36px;min-width:36px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--fg);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;transition:background .14s ease,border-color .14s ease,color .14s ease}
+.feed-page-number:hover:not(:disabled),.feed-page-arrow:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:var(--bg)}
+.feed-page-number:disabled{opacity:1;cursor:default}
+.feed-page-number.is-current{border-color:var(--accent);background:var(--accent);color:#fff;box-shadow:0 1px 3px #0002}
+.feed-page-arrow:disabled{opacity:.35;cursor:not-allowed}
+.feed-page-ellipsis{display:inline-flex;align-items:center;justify-content:center;width:20px;height:36px;color:var(--muted);font-weight:700;user-select:none}
+.feed-page-status{margin-left:8px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:520px){.feed-pagination{gap:4px}.feed-page-number,.feed-page-arrow{width:32px;height:34px;min-width:32px}.feed-page-ellipsis{width:14px}.feed-page-status{flex-basis:100%;margin:4px 0 0;text-align:center}}
+
+
+/* Shared destructive-action confirmation modal. */
+.app-confirm-dialog{width:min(440px,calc(100% - 28px));max-width:440px;max-height:calc(100% - 32px);overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);padding:24px;box-shadow:0 20px 64px #0005}
+.app-confirm-dialog::backdrop{background:rgba(15,20,28,.58);backdrop-filter:blur(2px)}
+.app-confirm-icon{display:grid;place-items:center;width:42px;height:42px;margin-bottom:14px;border-radius:12px;background:#a42b2714;color:var(--accent)}
+.app-confirm-content h2{margin:0 0 8px;font-size:19px;line-height:1.3}
+.app-confirm-content p{margin:0;color:var(--muted);font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.app-confirm-actions{display:flex;justify-content:flex-end;align-items:center;gap:9px;margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+.app-confirm-actions button{min-height:38px;padding:8px 14px;border:1px solid var(--line);border-radius:7px;background:var(--card);font-weight:600}
+.app-confirm-actions .app-confirm-danger{border-color:var(--accent);background:var(--accent);color:#fff}
+.app-confirm-actions .app-confirm-danger:hover:not(:disabled){filter:brightness(.94);color:#fff}
+.app-confirm-actions button:disabled{opacity:.55;cursor:wait}
+@media(max-width:480px){.app-confirm-dialog{padding:19px}.app-confirm-actions{gap:8px}.app-confirm-actions button{flex:1}}
